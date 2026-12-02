@@ -1,1 +1,0 @@
-# taymidterm1
