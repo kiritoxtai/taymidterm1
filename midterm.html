@@ -1,0 +1,833 @@
+a<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Cards — Storefront</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brandBlue: '#146ef5',
+                        brandBlueHover: '#0e58c7',
+                        pageBg: '#f3f5f8',
+                        priceTeal: '#0d9488',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#f3f5f8] text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-700">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+            <!-- Brand Title -->
+            <a href="#" id="brandReset" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap hover:opacity-80 transition">
+            PU ROTH MOTOCYCLE STORE 168
+            </a>
+
+            <!-- Right Controls: Search Input & Cart Button -->
+            <div class="flex items-center gap-2.5 sm:gap-3 flex-1 justify-end max-w-md">
+                <div class="relative w-full max-w-[230px] sm:max-w-[260px]">
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Search products..."
+                        aria-label="Search products"
+                        class="w-full h-9 sm:h-10 pl-3.5 pr-8 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
+                    />
+                    <button
+                        id="clearSearchBtn"
+                        type="button"
+                        aria-label="Clear search"
+                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold p-1"
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <button
+                    id="openCartBtn"
+                    type="button"
+                    class="h-9 sm:h-10 px-3.5 sm:px-4 bg-[#111827] hover:bg-slate-800 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                    <span>Cart (<span id="cartCount">1</span>)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Storefront Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <!-- Category Filter Pills -->
+        <nav aria-label="Product categories" class="flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-2 mb-5 sm:mb-6 no-scrollbar">
+            <div id="categoryBar" class="flex items-center gap-2 sm:gap-2.5">
+                <!-- Category pills rendered dynamically by JS -->
+            </div>
+        </nav>
+
+        <!-- Product Grid -->
+        <section id="productGrid" aria-label="Products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            <!-- Product cards rendered dynamically by JS -->
+        </section>
+
+        <!-- Empty Search/Filter State -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200/70 p-12 text-center shadow-xs my-4">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                </svg>
+            </div>
+            <h2 class="text-base font-bold text-slate-800 mb-1">No matching products found</h2>
+            <p class="text-sm text-slate-500 mb-5">Try adjusting your search term or selecting a different category.</p>
+            <button
+                id="resetFiltersBtn"
+                type="button"
+                class="px-4 py-2 bg-[#146ef5] hover:bg-[#0e58c7] text-white text-sm font-semibold rounded-lg transition cursor-pointer"
+            >
+                Reset Filters
+            </button>
+        </div>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Shopping Cart Centered Modal -->
+    <div id="cartOverlay" class="fixed inset-0 z-40 hidden items-center justify-center p-4" aria-hidden="true">
+        <!-- Dimmed Backdrop -->
+        <div id="cartBackdrop" class="fixed inset-0 bg-black/50 transition-opacity opacity-0"></div>
+
+        <!-- Centered White Modal Card -->
+        <div id="cartPanel" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle" class="relative z-10 bg-white rounded-2xl max-w-[540px] w-full p-6 sm:p-7 shadow-2xl transform scale-95 opacity-0 transition-all duration-200 max-h-[90vh] flex flex-col">
+            <!-- Modal Header -->
+            <div class="pb-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="cartModalTitle" class="text-xl font-bold text-slate-900">Shopping Cart</h2>
+                <button
+                    id="closeCartBtn"
+                    type="button"
+                    aria-label="Close shopping cart"
+                    class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center text-xl font-semibold leading-none transition cursor-pointer"
+                >
+                    ×
+                </button>
+            </div>
+
+            <!-- Cart Items List -->
+            <div id="cartItemsList" class="overflow-y-auto divide-y divide-slate-200/80 my-1">
+                <!-- Cart items rendered dynamically -->
+            </div>
+
+            <!-- Cart Summary & Checkout CTA -->
+            <div id="cartFooter" class="pt-4 border-t border-slate-200">
+                <div class="space-y-2.5 pb-4 border-b border-slate-200 text-[15px]">
+                    <div class="flex items-center justify-between text-slate-700">
+                        <span>Subtotal</span>
+                        <span id="cartSubtotal" class="font-medium text-slate-900">$0.00</span>
+                    </div>
+                    <div class="flex items-center justify-between text-slate-700">
+                        <span>VAT (10%)</span>
+                        <span id="cartVat" class="font-medium text-slate-900">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between py-4 text-lg font-bold text-slate-900">
+                    <span>Total</span>
+                    <span id="cartTotal">$0.00</span>
+                </div>
+
+                <button
+                    id="checkoutBtn"
+                    type="button"
+                    class="w-full py-3 px-4 bg-[#0d6efd] hover:bg-[#0b5ed7] active:scale-[0.99] text-white font-semibold text-[15px] rounded-lg shadow-xs transition cursor-pointer"
+                >
+                    Checkout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Centered Modal -->
+    <div id="checkoutModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" aria-hidden="true">
+        <!-- Dimmed Backdrop -->
+        <div id="checkoutBackdrop" class="fixed inset-0 bg-black/50 transition-opacity opacity-0"></div>
+
+        <!-- Centered White Checkout Card -->
+        <div id="checkoutPanel" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" class="relative z-10 bg-white rounded-2xl max-w-[540px] w-full p-6 sm:p-7 shadow-2xl transform scale-95 opacity-0 transition-all duration-200 max-h-[92vh] overflow-y-auto">
+            <!-- Modal Header -->
+            <div class="pb-4 border-b border-slate-200 flex items-center justify-between mb-5">
+                <h2 id="checkoutModalTitle" class="text-xl font-bold text-slate-900">Checkout</h2>
+                <button
+                    id="closeCheckoutXBtn"
+                    type="button"
+                    aria-label="Close checkout"
+                    class="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center text-xl font-semibold leading-none transition cursor-pointer"
+                >
+                    ×
+                </button>
+            </div>
+
+            <!-- Checkout Form -->
+            <form id="checkoutForm" class="space-y-4" novalidate>
+                <!-- Full Name -->
+                <div>
+                    <label for="customerName" class="block text-sm font-semibold text-slate-800 mb-1.5">Full name</label>
+                    <input
+                        type="text"
+                        id="customerName"
+                        required
+                        placeholder="Your full name"
+                        class="w-full h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
+                    />
+                </div>
+
+                <!-- Phone Number -->
+                <div>
+                    <label for="customerPhone" class="block text-sm font-semibold text-slate-800 mb-1.5">Phone number</label>
+                    <input
+                        type="tel"
+                        id="customerPhone"
+                        required
+                        placeholder="012345678"
+                        class="w-full h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition"
+                    />
+                </div>
+
+                <!-- Delivery Address -->
+                <div>
+                    <label for="customerAddress" class="block text-sm font-semibold text-slate-800 mb-1.5">Delivery address</label>
+                    <textarea
+                        id="customerAddress"
+                        rows="3"
+                        required
+                        placeholder="Street, District, Province/City..."
+                        class="w-full p-3.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 transition resize-y"
+                    ></textarea>
+                </div>
+
+                <!-- Payment Method -->
+                <div>
+                    <span class="block text-sm font-semibold text-slate-800 mb-2">Payment method</span>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input
+                                type="radio"
+                                name="paymentMethod"
+                                value="Cash on delivery"
+                                checked
+                                class="w-4 h-4 text-[#0d6efd] border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0"
+                            />
+                            <span class="text-sm text-slate-800 leading-tight">Cash on<br>delivery</span>
+                        </label>
+
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input
+                                type="radio"
+                                name="paymentMethod"
+                                value="ABA KHQR"
+                                class="w-4 h-4 text-[#0d6efd] border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0"
+                            />
+                            <span class="text-sm text-slate-800 leading-tight">ABA<br>KHQR</span>
+                        </label>
+
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input
+                                type="radio"
+                                name="paymentMethod"
+                                value="Credit card"
+                                class="w-4 h-4 text-[#0d6efd] border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0"
+                            />
+                            <span class="text-sm text-slate-800 leading-tight">Credit<br>card</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Validation Error Banner -->
+                <p id="checkoutError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                    Please fill in your full name, phone number, and delivery address.
+                </p>
+
+                <!-- Amount to Pay Callout Box -->
+                <div class="bg-[#f0f7ff] border border-[#cce3ff] rounded-[10px] px-4 py-3.5 flex items-center justify-between gap-3">
+                    <span class="text-sm sm:text-[15px] font-medium text-slate-800">Amount to pay</span>
+                    <span id="checkoutAmountDisplay" class="text-sm sm:text-base font-bold text-slate-900 text-right">$0.00 (0 ៛)</span>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="pt-2 flex items-center justify-end gap-2.5">
+                    <button
+                        type="button"
+                        id="cancelCheckoutBtn"
+                        class="px-5 py-2.5 bg-[#6c757d] hover:bg-[#5c636a] active:scale-[0.98] text-white text-sm font-semibold rounded-lg transition cursor-pointer"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        id="placeOrderBtn"
+                        class="px-5 py-2.5 bg-[#058240] hover:bg-[#046c35] active:scale-[0.98] text-white text-sm font-semibold rounded-lg transition cursor-pointer"
+                    >
+                        Place order
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Complete Motorcycle Product Catalog for B SL O store
+        const INITIAL_PRODUCTS = [
+            {
+                id: 1,
+                name: 'Yamaha YZF-R1',
+                category: 'Sport',
+                price: 17999.00,
+                stock: 4,
+                image: 'https://imgs.search.brave.com/OxLTGs2Gdd5ra_epBepE3Ixo02ufqs7Y0r5OmLhPZvg/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly95YW1h/aGFtb3RvcnNwb3J0/cy5jb20vbWVkaWEv/aW1hZ2VzX3Byb2R1/Y3RzLzIwMjctMjct/eXpmLXIxLzEyMDBw/eC8xMS0yMDI3LVla/RlIxVjFCLVNNWC1V/Uy0xMS1ZWS0xLkpQ/Rw'
+            },
+            {
+                id: 2,
+                name: 'Kawasaki Ninja ZX-6R',
+                category: 'Sport',
+                price: 11299.00,
+                stock: 6,
+                image: 'https://imgs.search.brave.com/0-vJNapHXXu8_cnAUzJ4Hp5fZ55BNVW9kgX-v9izOOM/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9rYXdh/c2FraS1nbG9iYWwt/YWRtaW4uY29tL0Nv/bnRlbnRTdG9yYWdl/L0tNQy9Qcm9kdWN0/cy85NzUwLzFhYjg2/YmM1LWJhOTMtNGQz/MS05Nzc3LWQ5M2Jh/YjE0ZDNjYi53ZWJw/P3c9NTEwJmg9MzQw/Jm1vZGU9Y3JvcA'
+            },
+            {
+                id: 3,
+                name: 'Ducati Monster 937',
+                category: 'Naked',
+                price: 12995.00,
+                stock: 5,
+                image: 'https://imgs.search.brave.com/TjDm9OapjX7iCrTneHyhnE-WW5pxMnwUkq2iBqdpdGY/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/bW90b3JjeWNsZXNw/ZWNzLmNvLnphL0dh/bGxlcnklMjBCL2R1/Y2F0aS1tb25zdGVy/LTkzNy0yMS0wMi5q/cGc'
+            },
+            {
+                id: 4,
+                name: 'Honda CB650R Neo',
+                category: 'Naked',
+                price: 9399.00,
+                stock: 8,
+                image: 'https://imgs.search.brave.com/6DrqucJmv7zcqX6-Sm2VMi_Cw5g1j9Kar0ic4QooCFw/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9zaGVp/c2FyaWRlci5kZS93/cC1jb250ZW50L3Vw/bG9hZHMvMjAyMC8x/MC9IT05EQS1DQjY1/MFItMS0xMDI0eDc2/Ny5qcGc'
+            },
+            {
+                id: 5,
+                name: 'Harley-Davidson Iron 883',
+                category: 'Cruiser',
+                price: 11499.00,
+                stock: 3,
+                image: 'https://imgs.search.brave.com/CSKh29mGM89z_ATZKmN-I8dExrbZ0kowdxfnTWITKxw/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9kMmJ5/d2d1bWIwbzcwai5j/bG91ZGZyb250Lm5l/dC8yMDIyLzAxLzA3/LzY2ZTE3OWE3NGI4/NzNiZjE5ZGNkZjQz/MmEyZTk4NGZlXzk5/MzYwNGFiODRmOTVi/M2QuanBn'
+            },
+            {
+                id: 6,
+                name: 'BMW R 1250 GS',
+                category: 'Adventure',
+                price: 18495.00,
+                stock: 4,
+                image: 'https://imgs.search.brave.com/X4Vvk-MNGrnXXqxTPgI9yaHW6mrtBRabXKSl5bau-IM/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9mYXJt/Mi5zdGF0aWNmbGlj/a3IuY29tLzE5Nzkv/NDQ4MDgxMTQ0OTJf/YjBlMzA2NzJiYV9i/LmpwZw'
+            },
+            {
+                id: 7,
+                name: 'Vespa Primavera 150',
+                category: 'Scooter',
+                price: 4299.00,
+                stock: 12,
+                image: 'https://imgs.search.brave.com/g4VsWUhYmVbUkUjYWc6-g1_U5nNZyuWXrTjcDqMg53I/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWFn/ZXMuc3F1YXJlc3Bh/Y2UtY2RuLmNvbS9j/b250ZW50L3YxLzYz/ZjNjNzRkODhiMGM1/NTQwYTQxNDE0ZC8x/Nzg2ODI5MzExMDk4/LU5MNVI1WEtaTUdN/S0NOVTJXSFZDL1By/aW1hdmVyYV9CYXNl/XzE1MF9OZXJvX0Nv/bnZpbnRvXzNfNF9B/bnRTeC5qcGc'
+            },
+            {
+                id: 8,
+                name: 'Triumph Bonneville T120',
+                category: 'Cruiser',
+                price: 12695.00,
+                stock: 5,
+                image: 'https://imgs.search.brave.com/gqbOrTu7-tTYOy6n0mrggncNHTp6mkMDR17dQBGivws/rs:fit:500:0:1:0/g:ce/aHR0cHM6Ly9jZG4t/ZmFzdGx5Lm1vdG9y/Y3ljbGUuY29tL21l/ZGlhLzIwMjUvMTEv/MjMvMDIwNDIvbWVk/aWEuanBnP3NpemU9/NDE0eDU3NSZub2Ny/b3A9MQ'
+            }
+        ];
+
+        const CATEGORIES = ['All', 'Sport', 'Naked', 'Cruiser', 'Adventure', 'Scooter'];
+        const VAT_RATE = 0.10;
+        const KHR_EXCHANGE_RATE = 4100;
+
+        // Application State (starts with 1 item in cart to match "Cart (1)" in the storefront)
+        let products = INITIAL_PRODUCTS.map(p => ({ ...p }));
+        let activeCategory = 'All';
+        let searchQuery = '';
+        let cart = [
+            { productId: 3, quantity: 1 } // Preloaded with 1 Ducati Monster 937
+        ];
+
+        // DOM Elements
+        const categoryBar = document.getElementById('categoryBar');
+        const productGrid = document.getElementById('productGrid');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+        const brandReset = document.getElementById('brandReset');
+
+        const cartCountEl = document.getElementById('cartCount');
+        const openCartBtn = document.getElementById('openCartBtn');
+        const closeCartBtn = document.getElementById('closeCartBtn');
+        const cartOverlay = document.getElementById('cartOverlay');
+        const cartBackdrop = document.getElementById('cartBackdrop');
+        const cartPanel = document.getElementById('cartPanel');
+        const cartItemsList = document.getElementById('cartItemsList');
+        const cartSubtotalEl = document.getElementById('cartSubtotal');
+        const cartVatEl = document.getElementById('cartVat');
+        const cartTotalEl = document.getElementById('cartTotal');
+        const cartFooter = document.getElementById('cartFooter');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+
+        const checkoutModal = document.getElementById('checkoutModal');
+        const checkoutBackdrop = document.getElementById('checkoutBackdrop');
+        const checkoutPanel = document.getElementById('checkoutPanel');
+        const closeCheckoutXBtn = document.getElementById('closeCheckoutXBtn');
+        const cancelCheckoutBtn = document.getElementById('cancelCheckoutBtn');
+        const checkoutForm = document.getElementById('checkoutForm');
+        const customerNameInput = document.getElementById('customerName');
+        const customerPhoneInput = document.getElementById('customerPhone');
+        const customerAddressInput = document.getElementById('customerAddress');
+        const checkoutError = document.getElementById('checkoutError');
+        const checkoutAmountDisplay = document.getElementById('checkoutAmountDisplay');
+        const toastContainer = document.getElementById('toastContainer');
+
+        /**
+         * Formats numeric currency to USD string (e.g., $18.00)
+         */
+        function formatPrice(amount) {
+            return '$' + amount.toFixed(2);
+        }
+
+        /**
+         * Formats Cambodian Riel amount with comma separators and Riel symbol (e.g., 3,233,670 ៛)
+         */
+        function formatKhr(usdAmount) {
+            const khr = Math.round(usdAmount * KHR_EXCHANGE_RATE);
+            return khr.toLocaleString('en-US') + ' ៛';
+        }
+
+        /**
+         * Computes Subtotal, 10% VAT, and Grand Total for the current cart
+         */
+        function calculateTotals() {
+            const subtotal = cart.reduce((sum, item) => {
+                const product = products.find(p => p.id === item.productId);
+                return sum + (product ? product.price * item.quantity : 0);
+            }, 0);
+            const vat = Number((subtotal * VAT_RATE).toFixed(2));
+            const total = Number((subtotal + vat).toFixed(2));
+            return { subtotal, vat, total };
+        }
+
+        /**
+         * Renders horizontal category filter pills
+         */
+        function renderCategories() {
+            categoryBar.innerHTML = CATEGORIES.map(category => {
+                const isActive = category === activeCategory;
+                const activeClasses = 'bg-[#146ef5] text-white border-[#146ef5] shadow-xs';
+                const inactiveClasses = 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900';
+
+                return `
+                    <button
+                        type="button"
+                        data-category="${category}"
+                        class="category-pill px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-medium border whitespace-nowrap transition cursor-pointer ${isActive ? activeClasses : inactiveClasses}"
+                    >
+                        ${category}
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.category-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeCategory = btn.dataset.category;
+                    renderCategories();
+                    renderProducts();
+                });
+            });
+        }
+
+        /**
+         * Renders the responsive 4-column product grid based on active category & search query
+         */
+        function renderProducts() {
+            const normalizedQuery = searchQuery.trim().toLowerCase();
+
+            const filteredProducts = products.filter(product => {
+                const matchesCategory = activeCategory === 'All' || product.category === activeCategory;
+                const matchesSearch =
+                    product.name.toLowerCase().includes(normalizedQuery) ||
+                    product.category.toLowerCase().includes(normalizedQuery);
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filteredProducts.length === 0) {
+                productGrid.innerHTML = '';
+                productGrid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            productGrid.classList.remove('hidden');
+
+            productGrid.innerHTML = filteredProducts.map(product => {
+                const isOutOfStock = product.stock <= 0;
+                const fallbackImg = `https://placehold.co/400x300/ffffff/1e293b?text=${encodeURIComponent(product.name)}`;
+
+                return `
+                    <article class="bg-white rounded-2xl border border-slate-200/75 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.07)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden">
+                        <!-- Product Image Frame -->
+                        <div class="h-44 sm:h-48 w-full bg-white flex items-center justify-center p-5 overflow-hidden">
+                            <img
+                                src="${product.image}"
+                                alt="${product.name}"
+                                onerror="this.onerror=null;this.src='${fallbackImg}';"
+                                class="max-h-full max-w-full object-contain transition-transform duration-300 hover:scale-105"
+                                loading="lazy"
+                            />
+                        </div>
+
+                        <!-- Card Body -->
+                        <div class="px-5 pb-5 pt-1 flex-1 flex flex-col">
+                            <!-- Category Label -->
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#146ef5] mb-1">
+                                ${product.category}
+                            </span>
+
+                            <!-- Product Title -->
+                            <h2 class="text-[15px] sm:text-base font-bold text-slate-900 leading-snug mb-3">
+                                ${product.name}
+                            </h2>
+
+                            <!-- Price & Stock Row -->
+                            <div class="mt-auto flex items-center justify-between mb-3.5">
+                                <span class="text-[15px] sm:text-base font-bold text-[#059669]">
+                                    ${formatPrice(product.price)}
+                                </span>
+                                <span class="text-xs font-medium ${isOutOfStock ? 'text-rose-500' : 'text-slate-400'}">
+                                    ${isOutOfStock ? 'Out of stock' : `Stock: ${product.stock}`}
+                                </span>
+                            </div>
+
+                            <!-- Add to Cart CTA -->
+                            <button
+                                type="button"
+                                data-product-id="${product.id}"
+                                ${isOutOfStock ? 'disabled' : ''}
+                                class="add-to-cart-btn w-full h-10 rounded-lg text-[13px] sm:text-sm font-semibold transition flex items-center justify-center ${
+                                    isOutOfStock
+                                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                        : 'bg-[#146ef5] hover:bg-[#0e58c7] active:scale-[0.98] text-white shadow-xs cursor-pointer'
+                                }"
+                            >
+                                ${isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = Number(btn.dataset.productId);
+                    addToCart(id);
+                });
+            });
+        }
+
+        /**
+         * Adds a product to the cart and decrements available stock
+         */
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product || product.stock <= 0) return;
+
+            product.stock -= 1;
+
+            const existingItem = cart.find(item => item.productId === productId);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({ productId, quantity: 1 });
+            }
+
+            renderProducts();
+            updateCartUI();
+            showToast(`Added "${product.name}" to cart`);
+        }
+
+        /**
+         * Updates quantity of an item in the cart (+1 or -1) and restores/reserves stock
+         */
+        function updateCartItemQuantity(productId, delta) {
+            const cartIndex = cart.findIndex(item => item.productId === productId);
+            const product = products.find(p => p.id === productId);
+            if (cartIndex === -1 || !product) return;
+
+            if (delta > 0) {
+                if (product.stock <= 0) {
+                    showToast(`No more stock available for "${product.name}"`);
+                    return;
+                }
+                cart[cartIndex].quantity += 1;
+                product.stock -= 1;
+            } else if (delta < 0) {
+                cart[cartIndex].quantity -= 1;
+                product.stock += 1;
+
+                if (cart[cartIndex].quantity <= 0) {
+                    cart.splice(cartIndex, 1);
+                }
+            }
+
+            renderProducts();
+            updateCartUI();
+        }
+
+        /**
+         * Updates header badge, centered shopping cart modal items, and Subtotal / VAT / Total
+         */
+        function updateCartUI() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            cartCountEl.textContent = totalItems;
+
+            if (cart.length === 0) {
+                cartItemsList.innerHTML = `
+                    <div class="py-12 text-center">
+                        <p class="text-base font-semibold text-slate-800">Your shopping cart is empty</p>
+                        <p class="text-sm text-slate-500 mt-1">Add products from the shop to view them here.</p>
+                    </div>
+                `;
+                cartFooter.classList.add('hidden');
+                return;
+            }
+
+            cartFooter.classList.remove('hidden');
+
+            cartItemsList.innerHTML = cart.map(item => {
+                const product = products.find(p => p.id === item.productId);
+                if (!product) return '';
+
+                return `
+                    <div class="py-4 flex items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            <h3 class="text-base font-bold text-slate-900 truncate">${product.name}</h3>
+                            <p class="text-sm text-slate-500 mt-0.5">${formatPrice(product.price)} each</p>
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <button
+                                type="button"
+                                data-qty-id="${product.id}"
+                                data-delta="-1"
+                                aria-label="Decrease quantity of ${product.name}"
+                                class="qty-btn w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 flex items-center justify-center text-slate-700 text-base font-medium transition cursor-pointer"
+                            >
+                                -
+                            </button>
+                            <span class="w-4 text-center text-sm font-medium text-slate-900">${item.quantity}</span>
+                            <button
+                                type="button"
+                                data-qty-id="${product.id}"
+                                data-delta="1"
+                                ${product.stock <= 0 ? 'disabled' : ''}
+                                aria-label="Increase quantity of ${product.name}"
+                                class="qty-btn w-8 h-8 rounded-md border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 flex items-center justify-center text-slate-700 text-base font-medium transition ${product.stock <= 0 ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}"
+                            >
+                                +
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const { subtotal, vat, total } = calculateTotals();
+            cartSubtotalEl.textContent = formatPrice(subtotal);
+            cartVatEl.textContent = formatPrice(vat);
+            cartTotalEl.textContent = formatPrice(total);
+
+            // Bind cart quantity buttons
+            document.querySelectorAll('.qty-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    updateCartItemQuantity(Number(btn.dataset.qtyId), Number(btn.dataset.delta));
+                });
+            });
+        }
+
+        /**
+         * Opens the centered Shopping Cart modal
+         */
+        function openCart() {
+            cartOverlay.classList.remove('hidden');
+            cartOverlay.classList.add('flex');
+            requestAnimationFrame(() => {
+                cartBackdrop.classList.remove('opacity-0');
+                cartPanel.classList.remove('scale-95', 'opacity-0');
+                cartPanel.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        /**
+         * Closes the centered Shopping Cart modal
+         */
+        function closeCart() {
+            cartBackdrop.classList.add('opacity-0');
+            cartPanel.classList.remove('scale-100', 'opacity-100');
+            cartPanel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                cartOverlay.classList.add('hidden');
+                cartOverlay.classList.remove('flex');
+            }, 200);
+        }
+
+        /**
+         * Opens the centered Checkout modal and updates the USD + KHR amount box
+         */
+        function openCheckout() {
+            const { total } = calculateTotals();
+            checkoutAmountDisplay.textContent = `${formatPrice(total)} (${formatKhr(total)})`;
+            checkoutError.classList.add('hidden');
+
+            checkoutModal.classList.remove('hidden');
+            checkoutModal.classList.add('flex');
+            requestAnimationFrame(() => {
+                checkoutBackdrop.classList.remove('opacity-0');
+                checkoutPanel.classList.remove('scale-95', 'opacity-0');
+                checkoutPanel.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        /**
+         * Closes the centered Checkout modal
+         */
+        function closeCheckout() {
+            checkoutBackdrop.classList.add('opacity-0');
+            checkoutPanel.classList.remove('scale-100', 'opacity-100');
+            checkoutPanel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                checkoutModal.classList.add('hidden');
+                checkoutModal.classList.remove('flex');
+            }, 200);
+        }
+
+        /**
+         * Displays a sleek non-blocking toast message
+         */
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'bg-[#111827] text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700/70 flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `<span class="text-emerald-400 font-bold">✓</span><span>${message}</span>`;
+
+            toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Event Listeners for Search & Filtering
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+            renderProducts();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderProducts();
+            searchInput.focus();
+        });
+
+        function resetAllFilters() {
+            activeCategory = 'All';
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderCategories();
+            renderProducts();
+        }
+
+        resetFiltersBtn.addEventListener('click', resetAllFilters);
+        brandReset.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetAllFilters();
+        });
+
+        // Cart Modal & Checkout Modal Event Listeners
+        openCartBtn.addEventListener('click', openCart);
+        closeCartBtn.addEventListener('click', closeCart);
+        cartBackdrop.addEventListener('click', closeCart);
+
+        checkoutBtn.addEventListener('click', () => {
+            if (cart.length === 0) return;
+            closeCart();
+            setTimeout(() => {
+                openCheckout();
+            }, 180);
+        });
+
+        closeCheckoutXBtn.addEventListener('click', closeCheckout);
+        cancelCheckoutBtn.addEventListener('click', closeCheckout);
+        checkoutBackdrop.addEventListener('click', closeCheckout);
+
+        checkoutForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const name = customerNameInput.value.trim();
+            const phone = customerPhoneInput.value.trim();
+            const address = customerAddressInput.value.trim();
+
+            if (!name || !phone || !address) {
+                checkoutError.classList.remove('hidden');
+                return;
+            }
+
+            checkoutError.classList.add('hidden');
+            const selectedPayment = checkoutForm.querySelector('input[name="paymentMethod"]:checked')?.value || 'Cash on delivery';
+            const { total } = calculateTotals();
+
+            // Stock was already reserved upon adding to cart; clear cart upon order confirmation
+            cart = [];
+            updateCartUI();
+            renderProducts();
+            checkoutForm.reset();
+            closeCheckout();
+
+            showToast(`Order placed (${formatPrice(total)}) via ${selectedPayment}!`);
+        });
+
+        // Keyboard Escape support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!cartOverlay.classList.contains('hidden')) closeCart();
+                if (!checkoutModal.classList.contains('hidden')) closeCheckout();
+            }
+        });
+
+        // Initialize Storefront
+        renderCategories();
+        renderProducts();
+        updateCartUI();
+    </script>
+</body>
+</html>
